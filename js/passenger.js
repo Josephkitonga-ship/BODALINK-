@@ -15,6 +15,14 @@
   BL.views.book = {
     mount(sec) {
       const $ = (s) => BL.$(s, sec);
+      BL.html($("#bTiles"), BL.h`${BL.tile({ tile: "ride", ico: "riders", label: "Ride" })}${BL.tile({ tile: "parcel", ico: "parcel", label: "Parcel", cls: "tile--parcel" })}${BL.tile({ href: "#/trip", ico: "trips", label: "Trips" })}${BL.tile({ href: "#/contact", ico: "help", label: "Help" })}`);
+      $("#bTiles").addEventListener("click", (e) => {
+        const t = e.target.closest("[data-tile]"); if (!t) return;
+        const k = t.dataset.tile, f = $(k === "ride" ? "#bFrom" : "#bPFrom");
+        $("#bTabs [data-k=" + k + "]").click();
+        f.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => f.focus({ preventScroll: true }), 350);
+      });
       BL.sizeChips($("#bWeights"), size);
       const tab = (k) => {
         BL.$$("#bTabs [data-k]", sec).forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k));

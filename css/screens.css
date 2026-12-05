@@ -255,3 +255,19 @@ body:not(.public) .sitefoot{display:none}
 @media(min-width:700px){.cgrid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
 .ccard{display:grid;gap:6px;align-content:start}
 .ccard__v{font-size:20px;font-weight:800;margin:0 0 8px;overflow-wrap:anywhere}
+
+
+/* ===== Admin menu ===== */
+.tabbar .navgh{display:none}
+@media(min-width:1180px){
+  .tabbar .navgh{display:block;margin:16px 12px 4px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .tabbar .navgh:first-child{margin-top:2px}
+  .tabbar{grid-auto-rows:auto;align-content:start}
+  .tabbar a{min-height:48px}
+}
+
+/* wide sidebar: counts sit at the right edge of the row, not on top of the icon */
+@media(min-width:1180px){
+  .tabbar .pill{position:static}
+  .tabbar .nbadge{top:50%;right:12px;transform:translateY(-50%)}
+}

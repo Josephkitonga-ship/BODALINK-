@@ -126,7 +126,11 @@
         if (!rider.online && !passOn() && BL.api.me.status === "approved") { BL.toast("Buy a day pass to go online.", "err"); location.hash = "#/pass"; return; }
         BL.busy(e.currentTarget, async () => { await patchRider({ online: !rider.online, ...(rider.online ? {} : await share()) }); paintStatus(); await loadJobs(); BL.toast(rider.online ? "You are online." : "You are offline.", rider.online ? "ok" : ""); });
       };
-      sec.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b) act(b); });
+      BL.html(BL.$("#rTiles", sec), BL.h`${BL.tile({ tile: "jobs", ico: "jobs", label: "Jobs" })}${BL.tile({ href: "#/pass", ico: "pass", label: "Earnings" })}${BL.tile({ href: "#/join", ico: "docs", label: "Documents" })}${BL.tile({ href: "#/contact", ico: "help", label: "Help" })}`);
+      sec.addEventListener("click", (e) => {
+        if (e.target.closest("[data-tile=jobs]")) return BL.$("#rJobs", sec).scrollIntoView({ behavior: "smooth", block: "start" });
+        const b = e.target.closest("[data-act]"); if (b) act(b);
+      });
     },
     async show() {
       if (!(await myRider())) return BL.toast("Rider profile missing. Contact BodaLink.", "err");

@@ -58,3 +58,10 @@ The Policies and terms page is a plain-language draft. Have it reviewed before y
 
 ## Profile photos
 Everyone adds a profile photo when they create an account. Accounts that already exist are asked for one the next time they sign in (admins can skip it). Passengers cannot book, and riders cannot bid or be approved, without a photo. The selfie with ID step has been removed.
+
+## Admin menu
+Each admin section has its own address, so refresh and the back button keep your place: `#/admin/overview`, `#/admin/riders`, `#/admin/passengers`, `#/admin/passes`, `#/admin/adverts` and `#/admin/settings`.
+On a computer the menu is a sidebar grouped as Operations, People, Money, Content, System and You. On a phone it is a bottom bar with Overview, Riders, Passengers and Alerts, plus a More list for Passes, Adverts, Settings, Account and Sign out. A red count on Riders shows how many riders are waiting for review.
+
+## Quick-action tiles
+Each home screen has a row of tiles for the jobs people do most. Passengers get Ride, Parcel, Trips and Help. Riders get Jobs, Earnings, Documents and Help. Admins get Riders (with a red count of riders waiting for review), Passengers, Passes, Adverts, Settings and Alerts. The tiles come from one shared helper, `BL.tile`, in `js/ui.js`, so adding or changing a tile is a one-line edit.

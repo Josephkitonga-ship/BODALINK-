@@ -2,7 +2,7 @@
 (function () {
   const BL = (window.BL = window.BL || {});
   const LIMIT = 200;
-  let sec, tab = "over", lastTab = "", filter = "pending", seq = 0, pending = null, unsubs = [];
+  let sec, tab = "overview", lastTab = "", filter = "pending", seq = 0, pending = null, unsubs = [];
   const search = { riders: "", pass: "" };
   const body = () => BL.$("#aBody", sec);
   const badge = (s) => BL.h`<span class="badge badge--${{ approved: "ok", pending: "warn", rejected: "err", suspended: "err" }[s] || ""}">${s}</span>`;
@@ -26,9 +26,10 @@
     const paid = await BL.api.q(BL.db("ledger").select("amount").eq("kind", "pass").gte("created_at", dayStart).limit(200));
     const income = paid.reduce((a, l) => a + l.amount, 0);
     const live = await BL.api.q(BL.db("requests").select("*").in("status", LIVE).order("created_at", { ascending: false }).limit(20));
-    const stat = (n, l) => BL.h`<div class="card card--flat grow"><b class="money" style="font-size:30px">${n}</b><p class="muted small">${l}</p></div>`;
-    paint(BL.h`<div class="row wrap" style="gap:12px">${stat(online, "Riders online")}${stat(active, "Trips in progress")}${stat(today, "Requests today")}${stat(BL.money(income), "Pass income today")}
-      <button class="card card--flat grow" data-go="riders" style="text-align:left"><b class="money" style="font-size:30px">${pend}</b><p class="muted small">Riders to review</p></button></div>
+    const stat = (n, l, href) => BL.h`<${BL.raw(href ? "a" : "div")} class="card card--flat grow" ${href ? BL.raw('href="' + href + '" style="text-decoration:none"') : ""}><b class="money" style="font-size:30px">${n}</b><p class="muted small">${l}</p></${BL.raw(href ? "a" : "div")}>`;
+    paint(BL.h`<div class="row wrap" style="gap:12px">${stat(online, "Riders online", "#/admin/riders")}${stat(active, "Trips in progress")}${stat(today, "Requests today")}${stat(BL.money(income), "Pass income today", "#/admin/passes")}</div>
+      <h3 style="margin:22px 0 10px">Quick actions</h3>
+      <div class="tiles tiles--3">${BL.tile({ href: "#/admin/riders", ico: "riders", label: "Riders", badge: pend })}${BL.tile({ href: "#/admin/passengers", ico: "people", label: "Passengers" })}${BL.tile({ href: "#/admin/passes", ico: "ticket", label: "Passes" })}${BL.tile({ href: "#/admin/adverts", ico: "megaphone", label: "Adverts" })}${BL.tile({ href: "#/admin/settings", ico: "gear", label: "Settings" })}${BL.tile({ href: "#/alerts", ico: "alerts", label: "Alerts" })}</div>
       <h3 style="margin:22px 0 4px">Dispatch monitor</h3>
       ${live.length ? live.map((r) => BL.h`<div class="item"><span class="badge ${r.kind === "parcel" ? "badge--parcel" : "badge--ok"}">${r.kind === "parcel" ? "Parcel" : "Ride"}</span>
         <div class="grow"><div class="t">${r.pickup} to ${r.dropoff}</div><div class="s">${r.passenger_name}${r.rider_name ? ", rider " + r.rider_name : ""}, ${BL.ago(r.created_at)}</div></div><span class="badge">${r.status}</span></div>`)
@@ -75,7 +76,7 @@
         if (status === "suspended" && !(await BL.confirm("Suspend this rider?", "They go offline and cannot take jobs until you approve them again.", "Suspend"))) return;
         BL.busy(b, async () => {
           await BL.api.rpc("admin_set_member_status", { p_member: m.id, p_status: status, p_reason: reason || null });
-          BL.toast("Updated.", "ok"); close(); render();
+          BL.toast("Updated.", "ok"); close(); render(); BL.adminBadge && BL.adminBadge();
         });
       }));
       BL.$("#xAdj", s).onclick = (e) => BL.busy(e.currentTarget, async () => {
@@ -194,16 +195,13 @@
     });
   }
 
+  const SECTIONS = { overview: ["Overview", over], riders: ["Riders", riders], passengers: ["Passengers", pass], passes: ["Passes", money], adverts: ["Adverts", ads], settings: ["Settings", rates] };
   async function render() {
-    const my = ++seq;   // a slow tab must never overwrite the tab you moved to
-    BL.$$("#aTabs [data-t]", sec).forEach((b) => {
-      const on = b.dataset.t === tab; b.setAttribute("aria-pressed", on);
-      if (on && tab !== lastTab && b.scrollIntoView) b.scrollIntoView({ inline: "center", block: "nearest" });
-    });
+    const my = ++seq;   // a slow section must never overwrite the one you moved to
     if (tab !== lastTab) BL.html(body(), BL.h`<p class="muted" style="padding:28px 0;text-align:center">Loading...</p>`);
     lastTab = tab;
-    try { await { over, riders, pass, money, ads, rates }[tab]((html) => { if (my === seq) BL.html(body(), html); }); }
-    catch (e) { if (my === seq) { BL.html(body(), BL.h`<div class="empty">Could not load this tab.<br><button class="btn btn--soft btn--sm" data-retry style="margin-top:10px">Try again</button></div>`); BL.toast(e.message, "err"); } }
+    try { await SECTIONS[tab][1]((html) => { if (my === seq) BL.html(body(), html); }); }
+    catch (e) { if (my === seq) { BL.html(body(), BL.h`<div class="empty">Could not load this section.<br><button class="btn btn--soft btn--sm" data-retry style="margin-top:10px">Try again</button></div>`); BL.toast(e.message, "err"); } }
   }
 
   // one place for taps that change data: ignore double taps, and show any error instead of failing silently
@@ -221,9 +219,8 @@
         search[k] = e.target.value; k === "riders" ? fillRiders() : fillPass();
       });
       s.addEventListener("click", (e) => {
-        const t = e.target.closest("[data-t]"); if (t) { tab = t.dataset.t; return render(); }
         if (e.target.closest("[data-retry]")) return render();
-        const g = e.target.closest("[data-go]"); if (g) { tab = g.dataset.go; filter = "pending"; return render(); }
+        const g = e.target.closest("[data-go]"); if (g) { filter = "pending"; location.hash = "#/admin/" + g.dataset.go; return; }
         const f = e.target.closest("[data-filter]"); if (f) { filter = f.dataset.filter; return render(); }
         const r = e.target.closest("[data-rider]"); if (r) return riderSheet(r.dataset.rider).catch((er) => BL.toast(er.message, "err"));
         const p = e.target.closest("[data-pass]"); if (p) return passSheet(p.dataset.pass).catch((er) => BL.toast(er.message, "err"));
@@ -256,9 +253,12 @@
         });
       });
     },
-    show() {
+    show(s, p) {
+      tab = p && SECTIONS[p.tab] ? p.tab : "overview";
+      BL.$("#aTitle", s).textContent = SECTIONS[tab][0];
       render();
-      const refresh = () => { clearTimeout(pending); pending = setTimeout(() => (tab === "over" || (tab === "riders" && !search.riders)) && render(), 500); };
+      unsubs.forEach((u) => u());
+      const refresh = () => { clearTimeout(pending); pending = setTimeout(() => (tab === "overview" || (tab === "riders" && !search.riders)) && render(), 500); };
       unsubs = [BL.realtime.on("requests/*", refresh), BL.realtime.on("riders/*", refresh)];
     },
     hide() { unsubs.forEach((u) => u()); unsubs = []; clearTimeout(pending); },

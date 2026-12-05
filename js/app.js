@@ -65,6 +65,21 @@
     splash.dataset.done = "1";
     setTimeout(() => { splash.classList.add("out"); setTimeout(() => splash.remove(), 500); }, Math.max(0, MIN_SPLASH_MS - (performance.now() - t0)));
   }
+  // admin: how many riders are waiting for review, shown as a badge on Riders
+  async function adminBadge() {
+    if (BL.api.role !== "admin") return;
+    try { BL.adminPending = await BL.api.count(BL.db("profiles").select("id", { count: "exact", head: true }).eq("role", "rider").eq("status", "pending")); BL.router.chrome(); } catch (_) {}
+  }
+  let adminUnsub = null;
+  function watchAdmin() {
+    if (adminUnsub) { adminUnsub(); adminUnsub = null; }
+    if (BL.api.role !== "admin") { BL.adminPending = 0; return; }
+    adminBadge();
+    adminUnsub = BL.realtime.on("riders/*", () => { clearTimeout(watchAdmin.t); watchAdmin.t = setTimeout(adminBadge, 600); });
+  }
+  BL.adminBadge = adminBadge;
+  BL.on("auth", watchAdmin);
+  BL.on("viewshown", () => { if (!watchAdmin.done) { watchAdmin.done = true; watchAdmin(); } });
   BL.on("viewshown", hideSplash);
   setTimeout(hideSplash, 9000);   // never trap someone behind it on a very slow connection
   boot().catch((e) => { console.error(e); hideSplash(); });
