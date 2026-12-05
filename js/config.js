@@ -4,7 +4,7 @@ window.BL_CONFIG = {
   SUPABASE_URL: "https://iommsdxzpswgdvxxxmdc.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvbW1zZHh6cHN3Z2R2eHh4bWRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NTU0MDUsImV4cCI6MjExMDIzMTQwNX0.QpKg5IORPIoKUXidbfiB-q2xEokuDL0olYGkvOAZeWU",
   // Where email links (confirm, reset password) send people back to. Must also be listed in Supabase, Authentication, URL Configuration.
-  SITE_URL: "https://josephkitonga-ship.github.io/BODALINK-/",
+  SITE_URL: "https://bodalink.co.ke/",
   // Where riders and passengers can reach BodaLink on WhatsApp, digits only with country code, e.g. "254712345678".
   SUPPORT_WHATSAPP: "254742258137",
   // Shown on the Contact page. Phone and email are optional, leave empty to hide them.
