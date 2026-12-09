@@ -53,7 +53,7 @@
     listen();
     BL.gateway();                                // ?mode=parcel&pickup=... from another site
     BL.router.start();
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
     // Keeps bidding windows moving even if nobody else is online to nudge them
     setInterval(() => { if (BL.api.authed && !document.hidden) BL.api.rpc("sweep").catch(() => {}); }, 20000);
   }

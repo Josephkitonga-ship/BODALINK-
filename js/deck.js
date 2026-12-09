@@ -4,7 +4,7 @@
   const BL = (window.BL = window.BL || {});
   // Finished banner pictures go in the banners folder. Any that are missing are skipped, so the deck still works.
   const BANNERS = ["home", "link", "parcel"].map((n, i) => ({
-    files: ["banners/" + n + ".png", "banners/" + n + ".jpg", "banners/" + n + ".webp"],
+    files: ["/banners/" + n + ".png", "/banners/" + n + ".jpg", "/banners/" + n + ".webp"],
     label: ["BodaLink offers", "BodaLink offers", "BodaLink offers"][i], act: "choose",
   }));
   const FALLBACK = [

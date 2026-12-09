@@ -4,7 +4,7 @@
   const C = (BL.config = window.BL_CONFIG || {});
 
   // Defaults. The real values are read from the settings table on start.
-  BL.cfg = { pass_price: 100, pass_hours: 24, bid_seconds: 90, grace_seconds: 60, vapid_public_key: C.VAPID_PUBLIC_KEY || "", dev: false };
+  BL.cfg = { pass_price: 100, pass_hours: 24, bid_seconds: 90, grace_seconds: 60, token_mode: 0, trip_fee: 5, bid_fee: 2, min_topup: 100, token_expiry_days: 7, promo_expiry_days: 7, cancel_reversal_pct: 50, welcome_tokens: 0, vapid_public_key: C.VAPID_PUBLIC_KEY || "", dev: false };
 
   BL.recovery = /type=recovery/.test(location.hash);   // arrived from a password reset email
   const handlers = {};

@@ -26,7 +26,8 @@
       <li>Riders set their own prices. You see every bid before you accept one, and the fare you accept is the fare you pay.</li>
       <li>BodaLink does not collect fares. You pay your rider directly, in cash or by M-Pesa, as you agree on the trip.</li>
       <li>For parcels, the sender or the recipient pays, as chosen when booking.</li>
-      <li>Riders pay BodaLink a day pass to go online. The pass is <b data-pass-price>KSh 100</b> for <b data-pass-hours>24</b> hours and is not part of your fare.</li>
+      <li data-mode="pass">Riders pay BodaLink a day pass to go online. The pass is <b data-pass-price>KSh 100</b> for <b data-pass-hours>24</b> hours and is not part of your fare.</li>
+      <li data-mode="token" hidden>Riders pay BodaLink in Boda tokens (KSh 1 = 1 token), topped up by M-Pesa from <b data-min-topup>KSh 100</b>. A bid costs <b data-bid-fee>2</b> tokens, returned if the request ends before the passenger chooses anyone. A confirmed job costs <b data-trip-fee>5</b> tokens. If a passenger cancels after choosing a rider but before pickup, half of the job tokens are returned. Tokens are not part of your fare, expire <b data-token-days>7</b> days after they are added, and are returned only in the cases described here.</li>
     </ul>
   </section>
 
@@ -45,7 +46,8 @@
       <li>Go through verification before taking a first job, and keep your documents and number plate details up to date.</li>
       <li>Follow Kenyan traffic law, including wearing a helmet, and ride a bike you are allowed to ride.</li>
       <li>Price jobs honestly and charge the fare the passenger accepted.</li>
-      <li>Keep your day pass active while you are online. Do not accept jobs you cannot complete.</li>
+      <li data-mode="pass">Keep your day pass active while you are online. Do not accept jobs you cannot complete.</li>
+      <li data-mode="token" hidden>Keep enough tokens while you are online. Do not accept jobs you cannot complete.</li>
       <li>Treat passengers and their parcels with care and respect.</li>
     </ul>
   </section>

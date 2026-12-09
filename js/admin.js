@@ -23,13 +23,15 @@
       BL.api.count(BL.db("requests").select("id", head).in("status", LIVE)),
       BL.api.count(BL.db("requests").select("id", head).gte("created_at", dayStart)),
     ]);
-    const paid = await BL.api.q(BL.db("ledger").select("amount").eq("kind", "pass").gte("created_at", dayStart).limit(200));
-    const income = paid.reduce((a, l) => a + l.amount, 0);
+    const tok = BL.cfg.token_mode === 1;
+    const paid = tok ? await BL.api.q(BL.db("token_txns").select("kes").eq("kind", "topup").gte("created_at", dayStart).limit(200))
+      : await BL.api.q(BL.db("ledger").select("amount").eq("kind", "pass").gte("created_at", dayStart).limit(200));
+    const income = paid.reduce((a, l) => a + (tok ? l.kes : l.amount), 0);
     const live = await BL.api.q(BL.db("requests").select("*").in("status", LIVE).order("created_at", { ascending: false }).limit(20));
     const stat = (n, l, href) => BL.h`<${BL.raw(href ? "a" : "div")} class="card card--flat grow" ${href ? BL.raw('href="' + href + '" style="text-decoration:none"') : ""}><b class="money" style="font-size:30px">${n}</b><p class="muted small">${l}</p></${BL.raw(href ? "a" : "div")}>`;
-    paint(BL.h`<div class="row wrap" style="gap:12px">${stat(online, "Riders online", "#/admin/riders")}${stat(active, "Trips in progress")}${stat(today, "Requests today")}${stat(BL.money(income), "Pass income today", "#/admin/passes")}</div>
+    paint(BL.h`<div class="row wrap" style="gap:12px">${stat(online, "Riders online", "#/admin/riders")}${stat(active, "Trips in progress")}${stat(today, "Requests today")}${stat(BL.money(income), tok ? "Top-ups today" : "Pass income today", "#/admin/passes")}</div>
       <h3 style="margin:22px 0 10px">Quick actions</h3>
-      <div class="tiles tiles--3">${BL.tile({ href: "#/admin/riders", ico: "riders", label: "Riders", badge: pend })}${BL.tile({ href: "#/admin/passengers", ico: "people", label: "Passengers" })}${BL.tile({ href: "#/admin/passes", ico: "ticket", label: "Passes" })}${BL.tile({ href: "#/admin/adverts", ico: "megaphone", label: "Adverts" })}${BL.tile({ href: "#/admin/settings", ico: "gear", label: "Settings" })}${BL.tile({ href: "#/alerts", ico: "alerts", label: "Alerts" })}</div>
+      <div class="tiles tiles--3">${BL.tile({ href: "#/admin/riders", ico: "riders", label: "Riders", badge: pend })}${BL.tile({ href: "#/admin/passengers", ico: "people", label: "Passengers" })}${BL.tile({ href: "#/admin/passes", ico: "ticket", label: tok ? "Tokens" : "Passes" })}${BL.tile({ href: "#/admin/adverts", ico: "megaphone", label: "Adverts" })}${BL.tile({ href: "#/admin/settings", ico: "gear", label: "Settings" })}${BL.tile({ href: "#/alerts", ico: "alerts", label: "Alerts" })}</div>
       <h3 style="margin:22px 0 4px">Dispatch monitor</h3>
       ${live.length ? live.map((r) => BL.h`<div class="item"><span class="badge ${r.kind === "parcel" ? "badge--parcel" : "badge--ok"}">${r.kind === "parcel" ? "Parcel" : "Ride"}</span>
         <div class="grow"><div class="t">${r.pickup} to ${r.dropoff}</div><div class="s">${r.passenger_name}${r.rider_name ? ", rider " + r.rider_name : ""}, ${BL.ago(r.created_at)}</div></div><span class="badge">${r.status}</span></div>`)
@@ -41,7 +43,7 @@
     const list = (sec._riders || []).filter((r) => matches(search.riders, [r.member.name, r.plate, r.member.email], r.member.phone));
     BL.html(box, list.length ? BL.h`${list.map((r) => { const m = r.member; return BL.h`<button class="item" data-rider="${r.id}" style="width:100%;text-align:left">
         ${BL.avatar(m.name, m.photo)}<div class="grow"><div class="t">${m.name} ${r.online ? BL.raw('<span style="color:var(--forest)">●</span>') : ""}</div><div class="s">${r.plate}, +${m.phone}</div></div>
-        <div style="text-align:right">${badge(m.status)}<div class="s">${r.pass_until && BL.date(r.pass_until) > new Date() ? "Pass on" : "No pass"}</div></div></button>`; })}`
+        <div style="text-align:right">${badge(m.status)}<div class="s">${BL.cfg.token_mode === 1 ? (r.online ? "Online" : "Offline") : r.pass_until && BL.date(r.pass_until) > new Date() ? "Pass on" : "No pass"}</div></div></button>`; })}`
       : BL.h`<div class="empty">${search.riders ? "No rider matches that." : "Nobody here."}</div>`);
   }
   async function riders(paint) {
@@ -59,16 +61,40 @@
     const r = await BL.api.q(BL.db("riders").select("*, member:profiles!member_id(*)").eq("id", id).single()), m = r.member;
     const urls = {}; for (const k of ["id_photo", "bike_photo"]) urls[k] = r[k] ? await BL.api.docUrl(r[k]) : ""; urls.profile = m.photo ? await BL.api.photoUrl(m.photo) : "";
     const doc = (f, l) => ((f === "profile" ? m.photo : r[f]) ? BL.h`<a href="${urls[f]}" target="_blank" rel="noopener"><img src="${urls[f]}" alt="${l}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px"><span class="small muted">${l}</span></a>` : BL.h`<div class="card card--flat empty small">${l} missing</div>`);
+    const tok = BL.cfg.token_mode === 1;
+    const lots = tok ? await BL.api.q(BL.db("token_lots").select("kind,remaining,expires_at").eq("rider_id", r.id).gt("remaining", 0).gt("expires_at", new Date().toISOString())).catch(() => []) : [];
+    const sumKind = (k) => Math.round(lots.filter((x) => x.kind === k).reduce((a, x) => a + Number(x.remaining), 0) * 100) / 100;
+    const passLine = tok ? "Tokens: " + sumKind("paid") + " paid, " + sumKind("promo") + " bonus" : (r.pass_until && BL.date(r.pass_until) > new Date() ? "Pass until " + BL.clock(r.pass_until) : "No active pass");
+    const payBlock = tok
+      ? BL.h`<div class="field"><label for="xKes">Record M-Pesa top-up</label><div class="row"><input class="input" id="xKes" inputmode="numeric" placeholder="KSh paid, e.g. 100" style="max-width:150px"><input class="input grow" id="xCode" placeholder="M-Pesa code" autocapitalize="characters" maxlength="10"></div></div>
+        <button class="btn btn--dark btn--block" id="xTop">Add tokens</button>
+        <div class="row"><input class="input grow" id="xTok" inputmode="numeric" placeholder="Give free tokens, e.g. 30"><button class="btn btn--soft" id="xGrant">Give</button></div>`
+      : BL.h`<div class="row"><input class="input grow" id="xAmt" inputmode="numeric" placeholder="Give free hours, e.g. 24"><button class="btn btn--dark" id="xAdj">Give</button></div>
+        <button class="btn btn--soft btn--block" id="xPay">Record M-Pesa payment</button>`;
     BL.sheet(BL.h`<div class="stack"><div class="row">${BL.avatar(m.name, m.photo)}<div class="grow"><h3>${m.name}</h3><p class="muted small">${m.email ? m.email + ", " : ""}+${m.phone}, ${m.national_id ? "ID " + m.national_id : "ID not given"}, ${r.plate}</p></div>${badge(m.status)}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${doc("profile", "Profile")}${doc("id_photo", "ID")}${doc("bike_photo", "Bike")}</div>
       ${m.photo ? "" : BL.h`<p class="small" style="color:var(--red)">No profile photo yet. You can approve this rider once they add one.</p>`}
-      <p class="small muted">${r.pass_until && BL.date(r.pass_until) > new Date() ? "Pass until " + BL.clock(r.pass_until) : "No active pass"}, ${r.jobs_done} jobs, ${BL.stars(r.rating)}. Emergency contact: ${m.emergency_name || "none"} ${m.emergency_phone ? "+" + m.emergency_phone : ""}</p>
+      <p class="small muted">${passLine}, ${r.jobs_done} jobs, ${BL.stars(r.rating)}. Emergency contact: ${m.emergency_name || "none"} ${m.emergency_phone ? "+" + m.emergency_phone : ""}</p>
       <div class="row between"><div><b>Helmet badge</b><div class="small muted">${r.helmet ? "Rider says they give passengers a helmet" : "Rider has not said they give a helmet"}</div></div><button class="switch" id="xHel" role="switch" aria-checked="${!!r.helmet_verified}" aria-label="Helmet verified"></button></div>
       <div class="field"><label for="xReason">Reason (shown to the rider if you reject or suspend)</label><input class="input" id="xReason" value="${m.reject_reason || ""}"></div>
       <div class="row wrap">${m.status !== "approved" ? BL.h`<button class="btn btn--green grow" data-s="approved" ${m.photo ? "" : BL.raw("disabled")}>Approve</button>` : BL.h`<button class="btn btn--danger grow" data-s="suspended">Suspend</button>`}
         ${m.status === "pending" || m.status === "approved" ? BL.h`<button class="btn btn--soft grow" data-s="rejected">Reject</button>` : ""}</div>
-      <div class="row"><input class="input grow" id="xAmt" inputmode="numeric" placeholder="Give free hours, e.g. 24"><button class="btn btn--dark" id="xAdj">Give</button></div>
-      <button class="btn btn--soft btn--block" id="xPay">Record M-Pesa payment</button></div>`, (s, close) => {
+      ${payBlock}</div>`, (s, close) => {
+      if (tok) {
+        BL.$("#xTop", s).onclick = (e) => BL.busy(e.currentTarget, async () => {
+          const kes = parseInt(BL.$("#xKes", s).value, 10), code = BL.$("#xCode", s).value.trim();
+          if (!(kes >= BL.cfg.min_topup)) throw new Error("The smallest top-up is " + BL.money(BL.cfg.min_topup) + ".");
+          if (!code) throw new Error("Enter the M-Pesa code.");
+          const res = await BL.api.rpc("admin_record_topup", { p_rider: r.id, p_kes: kes, p_mpesa_code: code, p_note: "M-Pesa" });
+          BL.toast(res.paid_tokens + (res.bonus_tokens ? " + " + res.bonus_tokens + " bonus" : "") + " tokens added.", "ok"); close(); render();
+        });
+        BL.$("#xGrant", s).onclick = (e) => BL.busy(e.currentTarget, async () => {
+          const n = parseInt(BL.$("#xTok", s).value, 10);
+          if (!(n >= 1 && n <= 500)) throw new Error("Enter 1 to 500 tokens.");
+          await BL.api.rpc("admin_grant_tokens", { p_rider: r.id, p_tokens: n, p_note: "Free tokens from BodaLink" });
+          BL.toast(n + " free tokens added.", "ok"); close(); render();
+        });
+      }
       BL.$("#xHel", s).onclick = async (e) => { try { await BL.api.rpc("admin_set_helmet_verified", { p_rider: r.id, p_verified: !r.helmet_verified }); r.helmet_verified = !r.helmet_verified; e.currentTarget.setAttribute("aria-checked", r.helmet_verified); } catch (er) { BL.toast(er.message, "err"); } };
       BL.$$("[data-s]", s).forEach((b) => (b.onclick = async () => {
         const status = b.dataset.s, reason = BL.$("#xReason", s).value.trim();
@@ -79,13 +105,13 @@
           BL.toast("Updated.", "ok"); close(); render(); BL.adminBadge && BL.adminBadge();
         });
       }));
-      BL.$("#xAdj", s).onclick = (e) => BL.busy(e.currentTarget, async () => {
+      if (BL.$("#xAdj", s)) BL.$("#xAdj", s).onclick = (e) => BL.busy(e.currentTarget, async () => {
         const hours = parseInt(BL.$("#xAmt", s).value, 10);
         if (!(hours >= 1 && hours <= 168)) throw new Error("Enter 1 to 168 hours.");
         const until = await BL.api.rpc("admin_grant_hours", { p_rider: r.id, p_hours: hours, p_note: "Free time from BodaLink" });
         BL.toast("Pass runs until " + BL.clock(until), "ok"); close(); render();
       });
-      BL.$("#xPay", s).onclick = (e) => BL.busy(e.currentTarget, async () => {
+      if (BL.$("#xPay", s)) BL.$("#xPay", s).onclick = (e) => BL.busy(e.currentTarget, async () => {
         const until = await BL.api.rpc("admin_record_pass_payment", { p_rider: r.id, p_note: "M-Pesa" });
         BL.toast("Pass runs until " + BL.clock(until), "ok"); close(); render();
       });
@@ -120,7 +146,23 @@
     });
   }
 
+  async function tokenMoney(paint) {
+    const [rep, txs] = await Promise.all([
+      BL.api.rpc("admin_token_report"),
+      BL.api.q(BL.db("token_txns").select("*, rider:riders(member:profiles!member_id(name))").in("kind", ["topup", "bonus", "grant", "expiry"]).order("created_at", { ascending: false }).limit(50)),
+    ]);
+    const n = (x) => Math.round(Number(x || 0) * 100) / 100;
+    const who = (r) => (r.rider && r.rider.member ? r.rider.member.name : "Rider");
+    const names = { topup: "Top-up", bonus: "Bundle bonus", grant: "Free tokens", expiry: "Expired" };
+    const card = (l, v, s) => BL.h`<div class="card card--flat grow"><p class="muted small">${l}</p><b class="money" style="font-size:24px">${v}</b><p class="small muted">${s}</p></div>`;
+    paint(BL.h`<div class="row wrap" style="gap:12px">${card("Top-ups received", BL.money(rep.topups_kes), "M-Pesa recorded in total")}${card("Fees earned", n(rep.fees_earned_paid) + " tokens", "Bid and job fees paid with paid tokens")}${card("Owed to riders", n(Number(rep.owed_live_paid) + Number(rep.held_paid)) + " tokens", "Paid tokens not yet used or expired")}${card("Expired", n(rep.expired_paid) + " tokens", "Paid tokens that lapsed unused")}</div>
+      ${Number(rep.lot_drift) ? BL.h`<p class="small" style="color:var(--red);margin-top:10px">Check needed: ${rep.lot_drift} token balance(s) do not match the ledger.</p>` : ""}
+      <p class="hint" style="margin-top:10px">A top-up only becomes income once the tokens are used. Tokens a rider has not spent are still owed to them.</p>
+      <h3 style="margin-top:22px">Token history</h3>${txs.length ? txs.map((l) => BL.h`<div class="item"><div class="grow"><div class="t">${who(l)}, ${names[l.kind] || l.kind}</div><div class="s">${l.mpesa_code ? l.mpesa_code + ", " : ""}${l.note ? l.note + ", " : ""}${BL.ago(l.created_at)}</div></div><b class="money">${(Number(l.tokens) > 0 ? "+" : "") + n(l.tokens)}</b></div>`) : BL.h`<div class="empty">No tokens yet.</div>`}`);
+  }
+
   async function money(paint) {
+    if (BL.cfg.token_mode === 1) return tokenMoney(paint);
     const led = await BL.api.q(BL.db("ledger").select("*, rider:riders(member:profiles!member_id(name))").order("created_at", { ascending: false }).limit(50));
     const who = (r) => (r.rider && r.rider.member ? r.rider.member.name : "Rider");
     const names = { pass: "Day pass", free_pass: "Free first day", admin_pass: "Free time given" };
@@ -136,7 +178,12 @@
     const num = (k) => (cfg.find((c) => c.key === k) || { value: 0 }).value;
     const price = (cfg.find((c) => c.key === "pass_price") || { value: 100 }).value;
     const free = (cfg.find((c) => c.key === "free_first_day") || { value: 1 }).value;
-    paint(BL.h`<div class="cols2"><div><h3>Day pass</h3><p class="hint">What a rider pays for 24 hours online. Riders set their own prices and keep all of their fares.</p>
+    const tok = Number(num("token_mode")) === 1;
+    const step = (k, l, d, hint) => BL.h`<div class="item"><div class="grow"><div class="t">${l}</div>${hint ? BL.h`<div class="s">${hint}</div>` : ""}</div><button class="btn btn--soft btn--sm" data-set="${k}" data-d="${-d}" aria-label="Lower ${l}">-</button><b class="money" style="min-width:72px;text-align:center">${k === "min_topup" ? BL.money(num(k)) : num(k)}</b><button class="btn btn--soft btn--sm" data-set="${k}" data-d="${d}" aria-label="Raise ${l}">+</button></div>`;
+    const tokenBox = BL.h`<h3>Boda tokens</h3><p class="hint">Riders top up tokens (KSh 1 = 1 token). Fee changes apply to new bids and jobs straight away.</p>
+      <div class="item"><div class="grow"><div class="t">Use tokens instead of day passes</div><div class="s">${tok ? "On: riders pay with tokens" : "Off: riders still use day passes"}</div></div><button class="switch" role="switch" aria-checked="${tok}" aria-label="Use tokens" data-tokmode data-on="${tok}"></button></div>
+      ${step("trip_fee", "Job fee (tokens)", 1, "Charged when a passenger confirms the rider")}${step("bid_fee", "Bid fee (tokens)", 1, "Held when bidding, returned if the request ends with no one chosen")}${step("min_topup", "Smallest top-up", 10)}${step("welcome_tokens", "Welcome tokens", 10, "Given once when a rider is first approved. 0 means none")}`;
+    paint(BL.h`<div class="cols2"><div>${tokenBox}<h3 style="margin-top:24px">Day pass</h3><p class="hint">What a rider pays for 24 hours online while tokens are off. Riders set their own prices and keep all of their fares.</p>
       <div class="item"><div class="grow t">Price</div><button class="btn btn--soft btn--sm" data-set="pass_price" data-d="-10" aria-label="Lower pass price">-</button><b class="money" style="min-width:72px;text-align:center">${BL.money(price)}</b><button class="btn btn--soft btn--sm" data-set="pass_price" data-d="10" aria-label="Raise pass price">+</button></div>
       <div class="item"><div class="grow"><div class="t">Free first day for new riders</div><div class="s">Given when you approve a rider</div></div><button class="switch" role="switch" aria-checked="${!!free}" aria-label="Free first day" data-freeday data-on="${!!free}"></button></div>
       <h3 style="margin-top:24px">Fare estimates</h3><p class="hint">Off by default because riders set their own prices. When on, passengers see "Typical fare" worked out as base rate, plus the zone add-on, plus a parcel size surcharge.</p>
@@ -226,7 +273,7 @@
         const p = e.target.closest("[data-pass]"); if (p) return passSheet(p.dataset.pass).catch((er) => BL.toast(er.message, "err"));
         const set = e.target.closest("[data-set]");
         if (set) return act(set, async () => {
-          const c = sec._settings.find((x) => x.key === set.dataset.set), min = c.key === "pass_price" ? 10 : 0;
+          const c = sec._settings.find((x) => x.key === set.dataset.set), min = ({ pass_price: 10, min_topup: 10, trip_fee: 1 })[c.key] || 0;
           await BL.api.rpc("admin_update_setting", { p_key: c.key, p_value: Math.max(min, Number(c.value) + +set.dataset.d) });
           await BL.api.loadConfig(); await render();
         });
@@ -234,6 +281,13 @@
         if (zn) return act(zn, async () => { await BL.api.q(BL.db("zones").update({ base_fare: Math.max(0, +zn.dataset.v + +zn.dataset.d) }).eq("id", zn.dataset.zone)); await BL.loadPlaces(); await render(); });
         const fe = e.target.closest("[data-fest]");
         if (fe) return act(fe, async () => { await BL.api.rpc("admin_update_setting", { p_key: "fare_estimates", p_value: fe.dataset.on === "true" ? 0 : 1 }); await BL.api.loadConfig(); await render(); });
+        const tm = e.target.closest("[data-tokmode]");
+        if (tm) return act(tm, async () => {
+          const turnOn = tm.dataset.on !== "true";
+          if (!(await BL.confirm(turnOn ? "Switch riders to tokens?" : "Switch back to day passes?", turnOn ? "Riders will need tokens to bid and go online. Riders with no tokens cannot bid until you add some." : "Riders go back to day passes. Token balances are kept.", turnOn ? "Use tokens" : "Use day passes"))) { tm.disabled = false; return; }
+          await BL.api.rpc("admin_update_setting", { p_key: "token_mode", p_value: turnOn ? 1 : 0 });
+          await BL.api.loadConfig(); await render();
+        });
         const fd = e.target.closest("[data-freeday]");
         if (fd) return act(fd, async () => { await BL.api.rpc("admin_update_setting", { p_key: "free_first_day", p_value: fd.dataset.on === "true" ? 0 : 1 }); await BL.api.loadConfig(); await render(); });
         if (e.target.closest("[data-adnew]")) return adSheet(null);

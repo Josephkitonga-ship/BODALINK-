@@ -5,6 +5,12 @@
     BL.$$("[data-pass-price]", sec).forEach((e) => (e.textContent = BL.money(BL.cfg.pass_price)));
     BL.$$("[data-pass-hours]", sec).forEach((e) => (e.textContent = BL.cfg.pass_hours));
     BL.$$("[data-freeday]", sec).forEach((e) => (e.hidden = !BL.cfg.free_first_day));
+    const tok = BL.cfg.token_mode === 1;
+    BL.$$("[data-mode]", sec).forEach((e) => (e.hidden = (e.dataset.mode === "token") !== tok));
+    BL.$$("[data-min-topup]", sec).forEach((e) => (e.textContent = BL.money(BL.cfg.min_topup)));
+    BL.$$("[data-trip-fee]", sec).forEach((e) => (e.textContent = BL.cfg.trip_fee));
+    BL.$$("[data-bid-fee]", sec).forEach((e) => (e.textContent = BL.cfg.bid_fee));
+    BL.$$("[data-token-days]", sec).forEach((e) => (e.textContent = BL.cfg.token_expiry_days));
   };
   const doc = {
     mount(sec) {

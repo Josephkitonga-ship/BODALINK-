@@ -29,6 +29,10 @@
     },
     show(sec) {
       BL.$("#landPass", sec).textContent = BL.money(BL.cfg.pass_price);
+      const tok = BL.cfg.token_mode === 1;
+      BL.$$("[data-mode]", sec).forEach((e) => (e.hidden = (e.dataset.mode === "token") !== tok));
+      BL.$$("[data-min-topup]", sec).forEach((e) => (e.textContent = BL.money(BL.cfg.min_topup)));
+      BL.$$("[data-trip-fee]", sec).forEach((e) => (e.textContent = BL.cfg.trip_fee));
       BL.$$(".install-hero", sec).forEach((b) => (b.hidden = !BL.canInstall()));
       BL.deck.mount(BL.$("#lDeck", sec));
     },

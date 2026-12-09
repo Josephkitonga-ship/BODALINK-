@@ -25,8 +25,8 @@
   };
 
   // Scripts only some people need load on first visit, which keeps the first load small
-  const SCRIPTS = { book: ["js/fareCalculator.js", "js/ticket.js", "js/passenger.js"], trip: ["js/fareCalculator.js", "js/ticket.js", "js/passenger.js"],
-    me: ["js/push.js", "js/me.js"], about: ["js/info.js"], photo: ["js/photo.js"], terms: ["js/info.js"], contact: ["js/info.js"], alerts: ["js/alerts.js"], rider: ["js/rider.js"], pass: ["js/rider.js"], join: ["js/rider.js"], admin: ["js/admin.js"] };
+  const SCRIPTS = { book: ["/js/fareCalculator.js", "/js/ticket.js", "/js/passenger.js"], trip: ["/js/fareCalculator.js", "/js/ticket.js", "/js/passenger.js"],
+    me: ["/js/push.js", "/js/me.js"], about: ["/js/info.js"], photo: ["/js/photo.js"], terms: ["/js/info.js"], contact: ["/js/info.js"], alerts: ["/js/alerts.js"], rider: ["/js/rider.js"], pass: ["/js/rider.js"], join: ["/js/rider.js"], admin: ["/js/admin.js"] };
   const loaded = {};
   const needScript = (src) => (loaded[src] = loaded[src] || new Promise((resolve, reject) => {
     const s = document.createElement("script");
@@ -46,7 +46,7 @@
     BL.$("#views").appendChild(sec);
     try { for (const f of SCRIPTS[name] || []) await needScript(f); } catch (e) { sec.innerHTML = '<div class="empty">This page needs a connection the first time you open it.</div>'; return sec; }
     try {
-      const res = await fetch("views/" + name + ".html");
+      const res = await fetch("/views/" + name + ".html");
       sec.innerHTML = await res.text();
     } catch (_) { sec.innerHTML = '<div class="empty">This page needs a connection the first time you open it.</div>'; }
     const v = BL.views[name];
@@ -82,7 +82,7 @@
   // ---- admin menu: grouped sidebar on desktop, five-item bottom bar with a More list on phones ----
   const ADM = {
     overview: ["#/admin/overview", "Overview", "admin"], riders: ["#/admin/riders", "Riders", "riders"], passengers: ["#/admin/passengers", "Passengers", "people"],
-    passes: ["#/admin/passes", "Passes", "ticket"], adverts: ["#/admin/adverts", "Adverts", "megaphone"], settings: ["#/admin/settings", "Settings", "gear"],
+    get passes() { return ["#/admin/passes", BL.cfg && BL.cfg.token_mode === 1 ? "Tokens" : "Passes", "ticket"]; }, adverts: ["#/admin/adverts", "Adverts", "megaphone"], settings: ["#/admin/settings", "Settings", "gear"],
     alerts: ["#/alerts", "Alerts", "alerts"], me: ["#/me", "Account", "me"],
   };
   const MORE = ["passes", "adverts", "settings", "me"];

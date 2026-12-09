@@ -6,8 +6,8 @@ Accounts use **email and password**. The phone number is required as a contact n
 
 ## Before the first sign-up (3 minutes)
 1. Supabase dashboard, **Authentication, URL Configuration**:
-   - Site URL: `https://josephkitonga-ship.github.io/BODALINK-/`
-   - Redirect URLs: add `https://josephkitonga-ship.github.io/BODALINK-/**`
+   - Site URL: `https://bodalink.co.ke/`
+   - Redirect URLs: add `https://bodalink.co.ke/**`
    (Email links for confirming and password reset send people back to this address.)
 2. **Authentication, Sign In / Providers, Email**: for testing, turn **Confirm email OFF**.
 3. Upload these files to the GitHub repo (replacing the old ones) and delete `js/server.js`.
@@ -65,3 +65,23 @@ On a computer the menu is a sidebar grouped as Operations, People, Money, Conten
 
 ## Quick-action tiles
 Each home screen has a row of tiles for the jobs people do most. Passengers get Ride, Parcel, Trips and Help. Riders get Jobs, Earnings, Documents and Help. Admins get Riders (with a red count of riders waiting for review), Passengers, Passes, Adverts, Settings and Alerts. The tiles come from one shared helper, `BL.tile`, in `js/ui.js`, so adding or changing a tile is a one-line edit.
+
+## Domain and search
+The site runs on `https://bodalink.co.ke/`. The `CNAME` file holds exactly that domain. `manifest.webmanifest`, `sw.js` and every script, stylesheet and view are loaded from the root of the domain.
+`index.html` carries the canonical link, Open Graph and Twitter tags and two JSON-LD blocks (LocalBusiness and TaxiService, and WebSite). `robots.txt` and `sitemap.xml` sit in the root. Update the `lastmod` date in `sitemap.xml` when the home page changes in a way you want Google to notice.
+Pages such as About, Policies and terms and Contact use `#/` addresses. Google ignores everything after the `#`, so they are not indexed as separate pages.
+
+## Boda tokens (prepaid wallet, replaces day passes when switched on)
+The site works in two modes, chosen by the `token_mode` setting. Off = day passes (as before). On = Boda tokens.
+Switch it in **Admin, Settings, Boda tokens, "Use tokens instead of day passes"** (it asks you to confirm).
+
+- **Top-up:** the rider pays by M-Pesa and messages BodaLink the code. In Admin, Riders, open the rider, enter the amount and the
+  10-character M-Pesa code, tap **Add tokens**. KSh 1 = 1 token, smallest top-up KSh 100. A code can only be used once.
+  Exact bundle amounts (KSh 250 and 500) add bonus tokens as a separate promo balance.
+- **Spending:** a bid holds 2 tokens (returned if the request ends with nobody chosen, kept if the passenger picks someone else).
+  A confirmed job costs 5 tokens. If the passenger cancels after choosing a rider but before pickup, half the job tokens come back.
+  A rider needs at least 7 tokens to go online or bid.
+- **Expiry:** tokens expire 7 days after they are added (separate settings `token_expiry_days` and `promo_expiry_days` in the database).
+- **Fees and welcome tokens** are editable in Admin, Settings. New riders get 15 welcome tokens when first approved (`welcome_tokens`).
+- **Money screen:** Admin, Tokens shows top-ups, fees earned, tokens still owed to riders and a ledger check.
+- Before switching on, give your current riders tokens (Admin, Riders, "Give free tokens") or they cannot bid.

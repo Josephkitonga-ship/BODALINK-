@@ -1,11 +1,81 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-KE">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFB020">
-<meta name="description" content="BodaLink: on-demand boda rides and instant parcel delivery from anywhere in Kimana and Oloitokitok.">
-<title>BodaLink</title>
+<title>BodaLink: Boda Boda Rides & Parcels in Kimana, Oloitokitok</title>
+<meta name="description" content="Book a boda boda ride or send a parcel in Kimana and Oloitokitok, Kajiado County, Kenya. Riders bid and you pick the price. ID-checked riders.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://bodalink.co.ke/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BodaLink">
+<meta property="og:locale" content="en_KE">
+<meta property="og:url" content="https://bodalink.co.ke/">
+<meta property="og:title" content="BodaLink: Boda Boda Rides & Parcel Delivery in Kimana, Oloitokitok, Kenya">
+<meta property="og:description" content="Book a boda boda ride or send a parcel in Kimana and Oloitokitok, Kajiado County, Kenya. Riders bid and you pick the price. ID-checked riders.">
+<meta property="og:image" content="https://bodalink.co.ke/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BodaLink: boda boda rides and parcel delivery in Kimana and Oloitokitok, Kenya">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://bodalink.co.ke/">
+<meta name="twitter:title" content="BodaLink: Boda Boda Rides & Parcel Delivery in Kimana, Oloitokitok, Kenya">
+<meta name="twitter:description" content="Book a boda boda ride or send a parcel in Kimana and Oloitokitok, Kajiado County, Kenya. Riders bid and you pick the price. ID-checked riders.">
+<meta name="twitter:image" content="https://bodalink.co.ke/icons/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": [
+    "LocalBusiness",
+    "TaxiService"
+  ],
+  "@id": "https://bodalink.co.ke/#business",
+  "name": "BodaLink",
+  "alternateName": "BodaLink Kenya",
+  "url": "https://bodalink.co.ke/",
+  "logo": "https://bodalink.co.ke/icons/icon-512.png",
+  "image": "https://bodalink.co.ke/icons/og-image.png",
+  "description": "Book a boda boda ride or send a parcel in Kimana and Oloitokitok, Kajiado County, Kenya. Riders bid and you pick the price. ID-checked riders.",
+  "serviceType": [
+    "Boda boda ride booking",
+    "Parcel delivery"
+  ],
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Kimana",
+    "addressRegion": "Kajiado County",
+    "addressCountry": "KE"
+  },
+  "areaServed": [
+    {
+      "@type": "City",
+      "name": "Kimana"
+    },
+    {
+      "@type": "City",
+      "name": "Oloitokitok"
+    },
+    {
+      "@type": "AdministrativeArea",
+      "name": "Kajiado County"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://bodalink.co.ke/#website",
+  "url": "https://bodalink.co.ke/",
+  "name": "BodaLink",
+  "inLanguage": "en-KE",
+  "publisher": {
+    "@id": "https://bodalink.co.ke/#business"
+  }
+}
+</script>
 <style>
 /* Splash screen: shown until the first screen is ready */
 #splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#FFB020;color:#16241D;--c1:#16241D;--c2:#0E6B47;transition:opacity .4s ease,visibility .4s}
@@ -21,13 +91,13 @@
 @keyframes sp-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sp-in,.sp-dots i{animation:none}.sp-dots i{opacity:.6}}
 </style>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/components.css">
-<link rel="stylesheet" href="css/screens.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/screens.css">
 </head>
 <body class="public">
 <!-- Logo: a b made of a frame and a wheel, in front of a chain link. b is for Boda, the link is the Link. -->
@@ -85,14 +155,14 @@
 <div id="sheet-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script>
-<script src="js/api.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/router.js"></script>
-<script src="js/deck.js"></script>
-<script src="js/gateway.js"></script>
-<script src="js/landing.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/app.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/router.js"></script>
+<script src="/js/deck.js"></script>
+<script src="/js/gateway.js"></script>
+<script src="/js/landing.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/app.js"></script>
 </body>
 </html>
