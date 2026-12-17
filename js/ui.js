@@ -145,6 +145,25 @@
     img.src = URL.createObjectURL(file);
   });
 
+  // Fits any picture to the banner shape (16:9). The whole picture stays visible; spare space gets a soft blur of it.
+  BL.fitBanner = (file) => new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file), fail = () => reject(new Error("Could not read that picture."));
+    img.onload = () => {
+      const W = 1280, H = 720, c = document.createElement("canvas"), tiny = document.createElement("canvas");
+      c.width = W; c.height = H; tiny.width = 32; tiny.height = 18;
+      const x = c.getContext("2d"), draw = (ctx, w, h, fit) => { const k = fit(w / img.width, h / img.height), dw = img.width * k, dh = img.height * k; ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh); };
+      draw(tiny.getContext("2d"), 32, 18, Math.max);
+      x.imageSmoothingQuality = "high";
+      x.drawImage(tiny, 0, 0, W, H);
+      draw(x, W, H, Math.min);
+      URL.revokeObjectURL(url);
+      const save = (q) => c.toBlob((b) => (!b ? fail() : b.size > 1000000 && q > 0.5 ? save(q - 0.1) : resolve(b)), "image/jpeg", q);
+      save(0.88);
+    };
+    img.onerror = fail;
+    img.src = url;
+  });
+
   // Reveal on scroll
   BL.reveal = (root) => {
     const items = BL.$$(".rv:not(.in)", root);
@@ -157,6 +176,14 @@
   BL.tile = ({ href, tile, ico, label, sub, badge, cls }) => {
     const inner = BL.h`<span class="tile__i"><svg viewBox="0 0 24 24" aria-hidden="true">${BL.raw(BL.ico(ico))}</svg>${badge ? BL.raw('<i class="tile__b">' + (badge > 99 ? "99+" : badge) + "</i>") : ""}</span><span class="tile__l">${label}</span>${sub ? BL.h`<span class="tile__s">${sub}</span>` : ""}`;
     return href ? BL.h`<a class="tile ${cls || ""}" href="${href}">${inner}</a>` : BL.h`<button type="button" class="tile ${cls || ""}" data-tile="${tile}">${inner}</button>`;
+  };
+  // App-style account header: photo, greeting and name. Guests get a sign-in link.
+  BL.hello = (box) => {
+    const me = BL.api.me, hr = new Date().getHours();
+    const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+    const href = me ? "#/me" : "#/auth?mode=login";
+    BL.html(box, BL.h`<a class="hello__who" href="${href}">${me ? BL.avatar(me.name, me.photo) : BL.h`<span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true">${BL.raw(BL.ico("me"))}</svg></span>`}<span class="hello__t"><span class="muted">${greet}</span><b>${me ? me.name.split(" ")[0] : "Sign in to your account"}</b></span></a>${me ? BL.h`<a class="hello__bell" href="#/alerts" aria-label="Alerts"><svg viewBox="0 0 24 24" aria-hidden="true">${BL.raw(BL.ico("alerts"))}</svg><i class="nbadge" data-badge="alerts" hidden></i></a>` : ""}`);
+    if (BL.notifications) BL.notifications.paint();
   };
   BL.ico = (name) => ({
     home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',

@@ -32,7 +32,7 @@
   /* ---------- jobs screen ---------- */
   function paintStatus() {
     const me = BL.api.me, $ = (s) => BL.$(s, sec);
-    $("#rHello").textContent = "Hi " + me.name.split(" ")[0];
+    
     $("#rState").textContent = rider.online ? "You are online" : "You are offline";
     $("#rPlate").textContent = rider.plate;
     const go = $("#rGo");
@@ -148,7 +148,7 @@
     async show() {
       if (!(await myRider())) return BL.toast("Rider profile missing. Contact BodaLink.", "err");
       await BL.api.refresh(); await loadBal();
-      paintStatus(); await loadJobs();
+      BL.hello(BL.$("#rHello", sec)); paintStatus(); await loadJobs();
       BL.deck.mount(BL.$("#rDeck", sec));
       unsubs = [BL.realtime.on("requests/*", () => soon(loadJobs)), BL.realtime.on("bids/*", () => soon(loadJobs)),
         BL.realtime.on("riders/*", (ev) => { if (ev.record.id === rider.id) { rider = ev.record; paintStatus(); paintJobs(); } })];

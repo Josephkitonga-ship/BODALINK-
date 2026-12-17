@@ -78,7 +78,7 @@
     },
     async show(sec) {
       const me = BL.api.me, $ = (s) => BL.$(s, sec);
-      $("#bHello").textContent = "Hi " + me.name.split(" ")[0];
+      BL.hello($("#bHello"));
       $("#bNudge").hidden = !!(me.id_verified || me.national_id);
       BL.deck.mount($("#bDeck"));
       let d = null;

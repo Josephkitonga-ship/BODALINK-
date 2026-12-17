@@ -1,17 +1,7 @@
-<section class="page wide" style="padding-bottom:6px"><div class="deck-wrap"><div id="lDeck"></div></div></section>
-
-<div class="hero2">
-<section class="page intro">
-  <p class="eyebrow muted">Kimana and Oloitokitok</p>
-  <h1>Rides and parcels, dispatched in seconds.</h1>
-  <p class="muted" style="font-size:17px">On-demand boda bodas and instant parcel delivery from anywhere.</p>
-  <div class="row wrap">
-    <a class="btn btn--green btn--lg" href="#/auth?mode=register&role=rider">Ride with us</a>
-    <button class="btn btn--soft btn--lg install-hero" data-install>Install the app</button>
-  </div>
-</section>
-
-<section class="page widget-wrap">
+<div class="land-app">
+<section class="page land-top stack">
+  <div class="hello" id="lHello"></div>
+  <h1 class="land-title">Boda rides and parcels in Kimana and Oloitokitok</h1>
   <div class="card widget" id="w">
     <div class="seg" role="group" aria-label="What do you need?">
       <button data-k="ride" aria-pressed="true">Book a ride</button>
@@ -31,7 +21,13 @@
       <button class="btn btn--amber btn--lg btn--block" id="wGo2">Find riders for my parcel</button>
     </div>
   </div>
+  <div class="card quick">
+    <h2>Quick actions</h2>
+    <div class="tiles" id="lTiles"></div>
+  </div>
 </section>
+
+<section class="page deals"><div class="deck-wrap"><h2 class="deals__h">Explore BodaLink</h2><div id="lDeck"></div></div></section>
 </div>
 
 <section class="page stack-lg land-how">
@@ -41,21 +37,4 @@
     <li class="done">Riders online near you bid in seconds. Pick the price and rider you like.</li>
     <li class="done">Your rider arrives. Parcels use a pickup code so the right person collects.</li>
   </ol>
-  <div class="card card--flat rv">
-    <h3>Fair for riders</h3>
-    <p style="margin-top:6px" data-mode="pass">Riders keep every shilling of the fare. They pay one small day pass of <b id="landPass">KSh 100</b> for 24 hours online, and their first day is free.</p>
-    <p style="margin-top:6px" data-mode="token" hidden>Riders keep every shilling of the fare. They top up Boda tokens by M-Pesa, from <b data-min-topup>KSh 100</b>, and pay only <b data-trip-fee>5</b> tokens for each job they win.</p>
-  </div>
-</section>
-
-<section class="page stack-lg land-trust">
-  <div class="card card--green rv">
-    <h3>Every rider is identified</h3>
-    <p style="margin-top:6px">Riders sign up with their national ID, a profile photo and a photo of the bike and plate. A person at BodaLink checks them before they can take a single job. Passengers sign up with an email, a phone number and a photo, so every trip has a name, a number and a face behind it.</p>
-  </div>
-  <div class="card rv" style="background:var(--ink);color:var(--bg);border:0">
-    <h2>Ride with BodaLink</h2>
-    <p style="margin:10px 0 18px;opacity:.85">Set your own price on every ride and parcel and keep all of it. No app store, it installs from the browser.</p>
-    <a class="btn btn--green btn--lg" href="#/auth?mode=register&role=rider">Join as a rider</a>
-  </div>
 </section>

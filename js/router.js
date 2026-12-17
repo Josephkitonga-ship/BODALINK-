@@ -3,7 +3,7 @@
   const BL = (window.BL = window.BL || {});
   BL.views = BL.views || {};
   const R = {
-    "/": { v: "landing", pub: true }, "/auth": { v: "auth", pub: true }, "/about": { v: "about", pub: true }, "/terms": { v: "terms", pub: true }, "/contact": { v: "contact", pub: true },
+    "/": { v: "landing", pub: true }, "/auth": { v: "auth", pub: true }, "/about": { v: "about", pub: true }, "/terms": { v: "terms", pub: true }, "/contact": { v: "contact", pub: true }, "/riders": { v: "riders", pub: true },
     "/book": { v: "book", roles: ["passenger"] }, "/trip": { v: "trip", roles: ["passenger"] },
     "/alerts": { v: "alerts", roles: ["passenger", "rider", "admin"] }, "/me": { v: "me", roles: ["passenger", "rider", "admin"] },
     "/rider": { v: "rider", roles: ["rider"] }, "/pass": { v: "pass", roles: ["rider"] }, "/join": { v: "join", roles: ["rider"] },
@@ -76,7 +76,7 @@
     BL.reveal(sec);
     BL.emit("viewshown", r.v);
     window.scrollTo(0, 0);
-    document.title = ({ landing: "BodaLink", about: "About BodaLink | BodaLink", terms: "Policies and terms | BodaLink", contact: "Contact us | BodaLink", photo: "Your photo | BodaLink" })[r.v] || (r.v[0].toUpperCase() + r.v.slice(1) + " | BodaLink");
+    document.title = ({ landing: "BodaLink", about: "About BodaLink | BodaLink", terms: "Policies and terms | BodaLink", contact: "Contact us | BodaLink", riders: "Ride with BodaLink", photo: "Your photo | BodaLink" })[r.v] || (r.v[0].toUpperCase() + r.v.slice(1) + " | BodaLink");
   }
 
   // ---- admin menu: grouped sidebar on desktop, five-item bottom bar with a More list on phones ----
@@ -106,7 +106,7 @@
   function chrome(path, r) {
     const authed = BL.api.authed;
     const landing = r.v === "landing" && !authed;
-    const info = r.v === "about" || r.v === "terms" || r.v === "contact" || r.v === "photo";
+    const info = r.v === "about" || r.v === "terms" || r.v === "contact" || r.v === "riders" || r.v === "photo";
     document.body.dataset.view = r.v;   // open to everyone, with or without an account
     document.body.classList.toggle("public", !authed || r.v === "landing" || r.v === "auth" || info);
     BL.$("#topbar").classList.remove("on-hero");
@@ -116,7 +116,7 @@
     tb.hidden = !tabs.length;
     BL.html(tb, tabs.length && BL.api.role === "admin" ? adminNav(path) : BL.h`${tabs.map(([href, label, ico]) => BL.h`<a href="${href}" ${href === "#" + path ? BL.raw('aria-current="page"') : ""}>
       <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true">${BL.raw(BL.ico(ico))}</svg>${ico === "alerts" ? BL.raw('<i class="nbadge" data-badge="alerts" hidden></i>') : ""}</span><span class="lbl">${label}</span></a>`)}`);
-    BL.html(BL.$("#topright"), BL.h`${BL.canInstall && BL.canInstall() ? BL.h`<button class="btn btn--soft btn--sm" data-install>Install app</button>` : ""}${authed ? "" : BL.h`<a class="btn btn--dark btn--sm" href="#/auth?mode=login">Sign in</a>`}`);
+    BL.html(BL.$("#topright"), BL.h`${BL.canInstall && BL.canInstall() ? BL.h`<button class="btn btn--soft btn--sm" data-install>Install app</button>` : ""}${authed || r.v === "landing" ? "" : BL.h`<a class="btn btn--dark btn--sm" href="#/auth?mode=login">Sign in</a>`}`);
     if (BL.notifications) BL.notifications.paint();
   }
 

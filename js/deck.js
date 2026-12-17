@@ -45,9 +45,13 @@
     if (!ads.length) ads = FALLBACK;
     ads.forEach((a) => { if (a.cta_link && !/^(#|https?:\/\/|install$)/i.test(a.cta_link)) a.cta_link = ""; });   // never trust a link that could run code
     ads = ads.filter((a) => a.cta_link !== "install" || (BL.canInstall && BL.canInstall()));   // an installed app does not need the install banner
-    const found = await Promise.all(BANNERS.map((b) => probe(b.files)));
+    // Once Admin has picture banners, they replace the built-in files
+    const own = ads.some((a) => a.image && !a.subtitle && !a.cta_text);
+    const found = own ? [] : await Promise.all(BANNERS.map((b) => probe(b.files)));
     const banners = BANNERS.map((b, n) => (found[n] ? { picture: found[n], label: b.label, act: b.act } : null)).filter(Boolean);
-    return [welcome(), ...banners, ...ads];
+    // With picture banners, the text welcome and fallback slides are left out so nothing stretches the pictures
+    ads = ads.filter((a) => a !== FALLBACK[0]);
+    return banners.length || ads.length ? [...banners, ...ads] : [welcome()];
   }
 
   // Tapping a banner asks what the person wants, so it works for any picture
@@ -66,8 +70,9 @@
   const isBanner = (a) => a.picture || (a.image && !a.subtitle && !a.cta_text);
   const bannerSlide = (a, n, total) => {
     const src = a.picture || BL.api.advertUrl(a.image), label = a.label || a.title;
-    const link = a.act ? BL.h`<a class="slide__link" href="#/" data-bact="${a.act}" aria-label="${label}">` : a.cta_link ? BL.h`<a class="slide__link" href="${a.cta_link}" ${/^https?:/i.test(a.cta_link) ? BL.raw('target="_blank" rel="noopener"') : ""} aria-label="${label}">` : BL.h`<span class="slide__link" role="img" aria-label="${label}">`;
-    return BL.h`<article class="slide slide--image" role="group" aria-roledescription="slide" aria-label="${n + 1} of ${total}">${link}<img src="${src}" alt="" loading="${n < 2 ? "eager" : "lazy"}">${BL.raw(a.act || a.cta_link ? "</a>" : "</span>")}</article>`;
+    const act = a.act || (a.cta_link ? "" : "choose");   // a banner with no link asks what the person wants
+    const link = act ? BL.h`<a class="slide__link" href="#/" data-bact="${act}" aria-label="${label}">` : BL.h`<a class="slide__link" href="${a.cta_link}" ${/^https?:/i.test(a.cta_link) ? BL.raw('target="_blank" rel="noopener"') : ""} aria-label="${label}">`;
+    return BL.h`<article class="slide slide--image" role="group" aria-roledescription="slide" aria-label="${n + 1} of ${total}">${link}<img src="${src}" alt="" loading="${n < 2 ? "eager" : "lazy"}">${BL.raw("</a>")}</article>`;
   };
 
   const cta = (a) => {

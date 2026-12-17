@@ -195,14 +195,72 @@
       <div class="row" style="margin-top:16px"><input class="input grow" id="nsName" placeholder="New place, e.g. Kimana Market"><button class="btn btn--dark" id="nsAdd">Add</button></div></div></div>`);
   }
 
+  const isPic = (a) => !!a.image && !a.subtitle && !a.cta_text;
+  const BUILT_IN = [["home", "Rides and deliveries"], ["link", "Ride with BodaLink"], ["parcel", "Parcel delivery"]];
+
+  // Copies the three banner files into Admin so they can be edited like adverts
+  async function importBanners() {
+    let n = 0;
+    for (const [file, title] of BUILT_IN) {
+      const r = await fetch("/banners/" + file + ".png");
+      if (!r.ok) continue;
+      const image = await BL.api.uploadAdvert(await BL.fitBanner(await r.blob()));
+      await BL.api.q(BL.db("adverts").insert({ title, image, theme: "forest", sort: ++n, active: true }));
+    }
+  }
+
+  function bannerSheet(ad) {
+    const f = ad || { sort: (sec._ads || []).length + 1, active: true };
+    BL.sheet(BL.h`<form class="stack" id="bnForm" novalidate><h3>${ad ? "Edit banner" : "New banner"}</h3>
+      <div class="field"><span class="label">Picture. Any size works, it is fitted to the banner shape for you</span>
+        <img class="bn-prev" id="bnPrev" alt="Banner preview" src="${ad ? BL.api.advertUrl(ad.image) : ""}" ${ad ? "" : BL.raw("hidden")}>
+        <label class="file" id="bnFile"><input type="file" accept="image/*"><span>${ad ? "Tap to replace the picture" : "Tap to choose a picture"}</span></label></div>
+      <div class="field"><label for="bnT">Name</label><input class="input" id="bnT" maxlength="80" value="${f.title || ""}"></div>
+      <div class="field"><label for="bnL">Link when tapped (optional)</label><input class="input" id="bnL" value="${f.cta_link || ""}" placeholder="Leave empty to offer ride or parcel"></div>
+      <div class="field"><label for="bnO">Order (1 shows first)</label><input class="input" id="bnO" inputmode="numeric" value="${f.sort || 1}"></div>
+      <div class="row between"><span>Show on the home page</span><button type="button" class="switch" id="bnOn" role="switch" aria-checked="${!!f.active}"></button></div>
+      <button class="btn btn--green btn--lg btn--block" type="submit">Save banner</button>
+      ${ad ? BL.h`<button class="btn btn--danger btn--block" type="button" id="bnDel">Delete banner</button>` : ""}</form>`, (s, close) => {
+      let on = !!f.active, blob = null;
+      BL.$("#bnOn", s).onclick = (e) => { on = !on; e.currentTarget.setAttribute("aria-checked", on); };
+      BL.$("#bnFile input", s).onchange = async (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        try {
+          blob = await BL.fitBanner(file);
+          const p = BL.$("#bnPrev", s); p.src = URL.createObjectURL(blob); p.hidden = false;
+          BL.$("#bnFile span", s).textContent = file.name;
+        } catch (err) { blob = null; BL.toast(err.message, "err"); }
+      };
+      BL.$("#bnForm", s).onsubmit = (e) => {
+        e.preventDefault();
+        const t = BL.$("#bnT", s).value.trim(), link = BL.$("#bnL", s).value.trim();
+        if (!ad && !blob) return BL.toast("Choose a picture.", "err");
+        if (t.length < 2) return BL.toast("Enter a name.", "err");
+        if (!goodLink(link)) return BL.toast("The link must start with #, https:// or be the word install.", "err");
+        BL.busy(e.submitter, async () => {
+          const row = { title: t, cta_link: link || null, sort: parseInt(BL.$("#bnO", s).value, 10) || 1, active: on };
+          if (blob) row.image = await BL.api.uploadAdvert(blob);
+          if (!ad) row.theme = "forest";
+          await BL.api.q(ad ? BL.db("adverts").update(row).eq("id", ad.id) : BL.db("adverts").insert(row));
+          BL.toast("Banner saved.", "ok"); close(); render();
+        });
+      };
+      if (ad) BL.$("#bnDel", s).onclick = async (e) => {
+        if (!(await BL.confirm("Delete this banner?", "It disappears from the home page.", "Delete"))) return;
+        BL.busy(e.currentTarget, async () => { await BL.api.q(BL.db("adverts").delete().eq("id", ad.id)); close(); render(); });
+      };
+    });
+  }
+
   async function ads(paint) {
     const list = await BL.api.q(BL.db("adverts").select("*").order("sort").order("created_at", { ascending: false }).limit(50));
     sec._ads = list;
-    paint(BL.h`<div class="row between"><div><h3>Advert deck</h3><p class="hint">The rotating banners on the home page. Active adverts show in order.</p></div><button class="btn btn--green btn--sm" data-adnew>Add advert</button></div>
+    paint(BL.h`<div><h3>Banners and adverts</h3><p class="hint">The rotating pictures on the home page. Active ones show in order.</p></div>
+      <div class="row wrap"><button class="btn btn--green btn--sm" data-bnnew>Add banner</button><button class="btn btn--soft btn--sm" data-adnew>Add text advert</button>${list.some(isPic) ? "" : BL.h`<button class="btn btn--soft btn--sm" data-bnimport>Edit current banners</button>`}</div>
       ${list.length ? list.map((a) => BL.h`<div class="item"><span class="swatch swatch--${a.theme || "forest"}">${a.image ? BL.h`<img src="${BL.api.advertUrl(a.image)}" alt="">` : ""}</span>
-        <button class="grow" data-adedit="${a.id}" style="text-align:left"><div class="t">${a.title}</div><div class="s">${a.cta_text ? "Button: " + a.cta_text : "No button"}, order ${a.sort || 0}</div></button>
+        <button class="grow" data-adedit="${a.id}" style="text-align:left"><div class="t">${a.title}</div><div class="s">${isPic(a) ? "Picture banner" : a.cta_text ? "Button: " + a.cta_text : "No button"}, order ${a.sort || 0}</div></button>
         <button class="switch" role="switch" aria-checked="${a.active}" aria-label="${a.title} active" data-adon="${a.id}" data-on="${a.active}"></button></div>`)
-        : BL.h`<div class="empty">No adverts yet. The home page shows the built-in banners until you add one.</div>`}`);
+        : BL.h`<div class="empty">Nothing here yet. The home page shows the current banners. Tap Edit current banners to change them.</div>`}`);
   }
 
   function adSheet(ad) {
@@ -230,7 +288,7 @@
         BL.busy(e.submitter, async () => {
           const row = { title: t, subtitle: BL.$("#adS", s).value.trim() || null, cta_text: BL.$("#adC", s).value.trim() || null, cta_link: link || null,
             theme: BL.$("#adTh", s).value, sort: parseInt(BL.$("#adO", s).value, 10) || 1, active: on };
-          if (file) row.image = await BL.api.uploadAdvert(await BL.shrink(file, 1000));
+          if (file) row.image = await BL.api.uploadAdvert(!row.subtitle && !row.cta_text ? await BL.fitBanner(file) : await BL.shrink(file, 1000));
           await BL.api.q(ad ? BL.db("adverts").update(row).eq("id", ad.id) : BL.db("adverts").insert(row));
           BL.toast("Advert saved.", "ok"); close(); render();
         });
@@ -291,7 +349,11 @@
         const fd = e.target.closest("[data-freeday]");
         if (fd) return act(fd, async () => { await BL.api.rpc("admin_update_setting", { p_key: "free_first_day", p_value: fd.dataset.on === "true" ? 0 : 1 }); await BL.api.loadConfig(); await render(); });
         if (e.target.closest("[data-adnew]")) return adSheet(null);
-        const ae = e.target.closest("[data-adedit]"); if (ae) return adSheet(sec._ads.find((x) => x.id === ae.dataset.adedit));
+        if (e.target.closest("[data-bnnew]")) return bannerSheet(null);
+        const bi = e.target.closest("[data-bnimport]");
+        if (bi) return act(bi, async () => { await importBanners(); await render(); });
+        const ae = e.target.closest("[data-adedit]");
+        if (ae) { const a = sec._ads.find((x) => x.id === ae.dataset.adedit); return isPic(a) ? bannerSheet(a) : adSheet(a); }
         const ao = e.target.closest("[data-adon]");
         if (ao) return act(ao, async () => { await BL.api.q(BL.db("adverts").update({ active: ao.dataset.on !== "true" }).eq("id", ao.dataset.adon)); await render(); });
         const del = e.target.closest("[data-delplace]");
