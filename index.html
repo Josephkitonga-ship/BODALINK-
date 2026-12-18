@@ -120,7 +120,10 @@
 
 <div class="app" id="app">
   <header class="topbar" id="topbar">
-    <a class="logo" href="#/" aria-label="BodaLink home"><svg class="mk" viewBox="5 5 58 54" aria-hidden="true"><use href="#mark"/></svg>BodaLink</a>
+    <div class="topbar__l">
+      <button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+      <a class="logo" href="#/" aria-label="BodaLink home"><svg class="mk" viewBox="5 5 58 54" aria-hidden="true"><use href="#mark"/></svg>BodaLink</a>
+    </div>
     <nav class="navlinks" id="navlinks" aria-label="Site">
       <a href="#/auth?mode=register&role=passenger&next=/book">Book a ride</a>
       <a href="#/auth?mode=register&role=passenger&next=/book&kind=parcel">Send a parcel</a>
@@ -130,19 +133,9 @@
   </header>
   <main id="views"></main>
   <footer class="sitefoot" id="siteFoot">
-    <div class="sitefoot__in">
-      <div>
-        <div class="logo"><svg class="mk" viewBox="5 5 58 54" aria-hidden="true"><use href="#mark"/></svg>BodaLink</div>
-        <p class="muted" style="margin:10px 0 0;max-width:26em">Boda rides and parcel delivery in Kimana and Oloitokitok. Riders bid, and you pick the price.</p>
-      </div>
-      <nav aria-label="About BodaLink"><h4>BodaLink</h4><ul>
-        <li><a href="#/about">About BodaLink</a></li><li><a href="#/terms">Policies and terms</a></li><li><a href="#/contact">Contact us</a></li></ul></nav>
-      <nav aria-label="Get started"><h4>Get started</h4><ul>
-        <li><a href="#/auth?mode=register&role=passenger&next=/book">Book a ride</a></li><li><a href="#/auth?mode=register&role=passenger&next=/book&kind=parcel">Send a parcel</a></li>
-        <li><a href="#/riders">Ride with us</a></li><li><a href="#/auth?mode=login">Sign in</a></li></ul></nav>
-    </div>
     <div class="sitefoot__base">
-      <span>&copy; <span id="footYear"></span> BodaLink</span>
+      <span>&copy; <span id="footYear"></span> BodaLink. All rights reserved.</span>
+      <span class="sitefoot__ver">Version 1.0</span>
       <span class="powered">Powered by Quickshelf</span>
       <span>Built by <a href="https://josephkitonga-ship.github.io/FLYNN-TECHNOLOGIES-/" target="_blank" rel="noopener">Flynn Technologies</a></span>
     </div>
@@ -150,6 +143,15 @@
   <script>document.getElementById("footYear").textContent = new Date().getFullYear();</script>
   <nav class="tabbar" id="tabbar" aria-label="Main" hidden></nav>
 </div>
+<div class="scrim" id="drawerScrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true" inert>
+  <div class="drawer__head">
+    <a class="logo" href="#/" aria-label="BodaLink home"><svg class="mk" viewBox="5 5 58 54" aria-hidden="true"><use href="#mark"/></svg>BodaLink</a>
+    <button class="drawer__x" id="drawerClose" type="button" aria-label="Close menu">&times;</button>
+  </div>
+  <nav class="drawer__nav" id="drawerNav" aria-label="Menu links"></nav>
+  <div class="drawer__foot">Version 1.0</div>
+</aside>
 <datalist id="places"></datalist>
 <div id="toasts" aria-live="polite"></div>
 <div id="sheet-root"></div>
@@ -163,6 +165,7 @@
 <script src="/js/gateway.js"></script>
 <script src="/js/landing.js"></script>
 <script src="/js/auth.js"></script>
+<script src="/js/menu.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

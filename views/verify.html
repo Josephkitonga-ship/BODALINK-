@@ -1,0 +1,10 @@
+<div class="page page--narrow stack-lg">
+  <div><h2>Confirm your WhatsApp number</h2><p class="muted" style="margin-top:6px" id="vLead">We sent a 4 digit code to your WhatsApp. Enter it to finish signing up.</p></div>
+  <form class="card stack" id="vForm" autocomplete="off" novalidate>
+    <div class="field"><label for="vCode">4 digit code</label>
+      <input class="input" id="vCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-describedby="vTimer" style="font-size:30px;letter-spacing:.5em;text-align:center;font-weight:800"></div>
+    <button class="btn btn--green btn--lg btn--block" id="vGo" type="submit">Confirm code</button>
+    <div class="row between wrap"><span class="small muted" id="vTimer" aria-live="polite"></span><button type="button" class="btn btn--soft btn--sm" id="vResend" disabled>Send a new code</button></div>
+  </form>
+  <p class="hint">Once your number is confirmed, add your documents. BodaLink then reviews your account, usually within a day. Not receiving the code? Check that WhatsApp is on this number: <b id="vPhone"></b>.</p>
+</div>

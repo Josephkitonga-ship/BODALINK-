@@ -74,10 +74,11 @@
     BL.sheet(BL.h`<div class="stack"><div class="row">${BL.avatar(m.name, m.photo)}<div class="grow"><h3>${m.name}</h3><p class="muted small">${m.email ? m.email + ", " : ""}+${m.phone}, ${m.national_id ? "ID " + m.national_id : "ID not given"}, ${r.plate}</p></div>${badge(m.status)}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${doc("profile", "Profile")}${doc("id_photo", "ID")}${doc("bike_photo", "Bike")}</div>
       ${m.photo ? "" : BL.h`<p class="small" style="color:var(--red)">No profile photo yet. You can approve this rider once they add one.</p>`}
+      ${BL.cfg.rider_otp === 1 && !m.phone_verified ? BL.h`<p class="small" style="color:var(--red)">This rider has not confirmed their WhatsApp code yet. You can approve them once they do.</p>` : ""}
       <p class="small muted">${passLine}, ${r.jobs_done} jobs, ${BL.stars(r.rating)}. Emergency contact: ${m.emergency_name || "none"} ${m.emergency_phone ? "+" + m.emergency_phone : ""}</p>
       <div class="row between"><div><b>Helmet badge</b><div class="small muted">${r.helmet ? "Rider says they give passengers a helmet" : "Rider has not said they give a helmet"}</div></div><button class="switch" id="xHel" role="switch" aria-checked="${!!r.helmet_verified}" aria-label="Helmet verified"></button></div>
       <div class="field"><label for="xReason">Reason (shown to the rider if you reject or suspend)</label><input class="input" id="xReason" value="${m.reject_reason || ""}"></div>
-      <div class="row wrap">${m.status !== "approved" ? BL.h`<button class="btn btn--green grow" data-s="approved" ${m.photo ? "" : BL.raw("disabled")}>Approve</button>` : BL.h`<button class="btn btn--danger grow" data-s="suspended">Suspend</button>`}
+      <div class="row wrap">${m.status !== "approved" ? BL.h`<button class="btn btn--green grow" data-s="approved" ${m.photo && (BL.cfg.rider_otp !== 1 || m.phone_verified) ? "" : BL.raw("disabled")}>Approve</button>` : BL.h`<button class="btn btn--danger grow" data-s="suspended">Suspend</button>`}
         ${m.status === "pending" || m.status === "approved" ? BL.h`<button class="btn btn--soft grow" data-s="rejected">Reject</button>` : ""}</div>
       ${payBlock}</div>`, (s, close) => {
       if (tok) {
@@ -180,10 +181,13 @@
     const free = (cfg.find((c) => c.key === "free_first_day") || { value: 1 }).value;
     const tok = Number(num("token_mode")) === 1;
     const step = (k, l, d, hint) => BL.h`<div class="item"><div class="grow"><div class="t">${l}</div>${hint ? BL.h`<div class="s">${hint}</div>` : ""}</div><button class="btn btn--soft btn--sm" data-set="${k}" data-d="${-d}" aria-label="Lower ${l}">-</button><b class="money" style="min-width:72px;text-align:center">${k === "min_topup" ? BL.money(num(k)) : num(k)}</b><button class="btn btn--soft btn--sm" data-set="${k}" data-d="${d}" aria-label="Raise ${l}">+</button></div>`;
-    const tokenBox = BL.h`<h3>Boda tokens</h3><p class="hint">Riders top up tokens (KSh 1 = 1 token). Fee changes apply to new bids and jobs straight away.</p>
+    const otpOn = Number(num("rider_otp")) === 1;
+    const otpBox = BL.h`<h3>Rider sign-up code</h3><p class="hint">New riders get a 4 digit code on WhatsApp and must enter it before you can approve them. Turn this on only after WhatsApp sending is set up.</p>
+      <div class="item"><div class="grow"><div class="t">Require WhatsApp code</div><div class="s">${otpOn ? "On: riders must confirm the code" : "Off: riders register without a code"}</div></div><button class="switch" role="switch" aria-checked="${otpOn}" aria-label="Require WhatsApp code" data-rideotp data-on="${otpOn}"></button></div>`;
+    const tokenBox = BL.h`<h3 style="margin-top:24px">Boda tokens</h3><p class="hint">Riders top up tokens (KSh 1 = 1 token). Fee changes apply to new bids and jobs straight away.</p>
       <div class="item"><div class="grow"><div class="t">Use tokens instead of day passes</div><div class="s">${tok ? "On: riders pay with tokens" : "Off: riders still use day passes"}</div></div><button class="switch" role="switch" aria-checked="${tok}" aria-label="Use tokens" data-tokmode data-on="${tok}"></button></div>
       ${step("trip_fee", "Job fee (tokens)", 1, "Charged when a passenger confirms the rider")}${step("bid_fee", "Bid fee (tokens)", 1, "Held when bidding, returned if the request ends with no one chosen")}${step("min_topup", "Smallest top-up", 10)}${step("welcome_tokens", "Welcome tokens", 10, "Given once when a rider is first approved. 0 means none")}`;
-    paint(BL.h`<div class="cols2"><div>${tokenBox}<h3 style="margin-top:24px">Day pass</h3><p class="hint">What a rider pays for 24 hours online while tokens are off. Riders set their own prices and keep all of their fares.</p>
+    paint(BL.h`<div class="cols2"><div>${otpBox}${tokenBox}<h3 style="margin-top:24px">Day pass</h3><p class="hint">What a rider pays for 24 hours online while tokens are off. Riders set their own prices and keep all of their fares.</p>
       <div class="item"><div class="grow t">Price</div><button class="btn btn--soft btn--sm" data-set="pass_price" data-d="-10" aria-label="Lower pass price">-</button><b class="money" style="min-width:72px;text-align:center">${BL.money(price)}</b><button class="btn btn--soft btn--sm" data-set="pass_price" data-d="10" aria-label="Raise pass price">+</button></div>
       <div class="item"><div class="grow"><div class="t">Free first day for new riders</div><div class="s">Given when you approve a rider</div></div><button class="switch" role="switch" aria-checked="${!!free}" aria-label="Free first day" data-freeday data-on="${!!free}"></button></div>
       <h3 style="margin-top:24px">Fare estimates</h3><p class="hint">Off by default because riders set their own prices. When on, passengers see "Typical fare" worked out as base rate, plus the zone add-on, plus a parcel size surcharge.</p>
@@ -344,6 +348,13 @@
           const turnOn = tm.dataset.on !== "true";
           if (!(await BL.confirm(turnOn ? "Switch riders to tokens?" : "Switch back to day passes?", turnOn ? "Riders will need tokens to bid and go online. Riders with no tokens cannot bid until you add some." : "Riders go back to day passes. Token balances are kept.", turnOn ? "Use tokens" : "Use day passes"))) { tm.disabled = false; return; }
           await BL.api.rpc("admin_update_setting", { p_key: "token_mode", p_value: turnOn ? 1 : 0 });
+          await BL.api.loadConfig(); await render();
+        });
+        const ro = e.target.closest("[data-rideotp]");
+        if (ro) return act(ro, async () => {
+          const turnOn = ro.dataset.on !== "true";
+          if (turnOn && !(await BL.confirm("Require the WhatsApp code?", "New riders will have to enter a 4 digit WhatsApp code before you can approve them. Only turn this on after WhatsApp sending is set up, or new riders will be stuck.", "Turn on"))) return;
+          await BL.api.rpc("admin_update_setting", { p_key: "rider_otp", p_value: turnOn ? 1 : 0 });
           await BL.api.loadConfig(); await render();
         });
         const fd = e.target.closest("[data-freeday]");

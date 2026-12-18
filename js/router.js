@@ -3,7 +3,7 @@
   const BL = (window.BL = window.BL || {});
   BL.views = BL.views || {};
   const R = {
-    "/": { v: "landing", pub: true }, "/auth": { v: "auth", pub: true }, "/about": { v: "about", pub: true }, "/terms": { v: "terms", pub: true }, "/contact": { v: "contact", pub: true }, "/riders": { v: "riders", pub: true },
+    "/": { v: "landing", pub: true }, "/auth": { v: "auth", pub: true }, "/about": { v: "about", pub: true }, "/terms": { v: "terms", pub: true }, "/contact": { v: "contact", pub: true }, "/riders": { v: "riders", pub: true }, "/verify": { v: "verify", roles: ["rider"] },
     "/book": { v: "book", roles: ["passenger"] }, "/trip": { v: "trip", roles: ["passenger"] },
     "/alerts": { v: "alerts", roles: ["passenger", "rider", "admin"] }, "/me": { v: "me", roles: ["passenger", "rider", "admin"] },
     "/rider": { v: "rider", roles: ["rider"] }, "/pass": { v: "pass", roles: ["rider"] }, "/join": { v: "join", roles: ["rider"] },
@@ -26,7 +26,7 @@
 
   // Scripts only some people need load on first visit, which keeps the first load small
   const SCRIPTS = { book: ["/js/fareCalculator.js", "/js/ticket.js", "/js/passenger.js"], trip: ["/js/fareCalculator.js", "/js/ticket.js", "/js/passenger.js"],
-    me: ["/js/push.js", "/js/me.js"], about: ["/js/info.js"], photo: ["/js/photo.js"], terms: ["/js/info.js"], contact: ["/js/info.js"], alerts: ["/js/alerts.js"], rider: ["/js/rider.js"], pass: ["/js/rider.js"], join: ["/js/rider.js"], admin: ["/js/admin.js"] };
+    me: ["/js/push.js", "/js/me.js"], about: ["/js/info.js"], photo: ["/js/photo.js"], verify: ["/js/verify.js"], terms: ["/js/info.js"], contact: ["/js/info.js"], alerts: ["/js/alerts.js"], rider: ["/js/rider.js"], pass: ["/js/rider.js"], join: ["/js/rider.js"], admin: ["/js/admin.js"] };
   const loaded = {};
   const needScript = (src) => (loaded[src] = loaded[src] || new Promise((resolve, reject) => {
     const s = document.createElement("script");
@@ -60,6 +60,8 @@
     if (!r) { location.hash = "#/"; return; }
     if (!r.pub && !BL.api.authed) { location.hash = "#/auth?next=" + encodeURIComponent(path); return; }
     if (r.roles && r.roles.indexOf(BL.api.role) < 0) { location.hash = BL.home(); return; }
+    // new riders confirm the WhatsApp code first (when the admin switch is on)
+    if (BL.api.authed && BL.api.role === "rider" && BL.api.me.status === "pending" && !BL.api.me.phone_verified && BL.cfg.rider_otp === 1 && !r.pub && r.v !== "verify") { location.hash = "#/verify"; return; }
     // everyone adds a profile photo before using the app (admins may skip it)
     if (BL.api.authed && BL.api.role !== "admin" && !BL.api.me.photo && !r.pub && r.v !== "photo") { location.hash = "#/photo"; return; }
     const token = (current = {});
@@ -76,7 +78,7 @@
     BL.reveal(sec);
     BL.emit("viewshown", r.v);
     window.scrollTo(0, 0);
-    document.title = ({ landing: "BodaLink", about: "About BodaLink | BodaLink", terms: "Policies and terms | BodaLink", contact: "Contact us | BodaLink", riders: "Ride with BodaLink", photo: "Your photo | BodaLink" })[r.v] || (r.v[0].toUpperCase() + r.v.slice(1) + " | BodaLink");
+    document.title = ({ landing: "BodaLink", about: "About BodaLink | BodaLink", terms: "Policies and terms | BodaLink", contact: "Contact us | BodaLink", riders: "Ride with BodaLink", photo: "Your photo | BodaLink", verify: "Confirm your number | BodaLink" })[r.v] || (r.v[0].toUpperCase() + r.v.slice(1) + " | BodaLink");
   }
 
   // ---- admin menu: grouped sidebar on desktop, five-item bottom bar with a More list on phones ----
@@ -106,7 +108,7 @@
   function chrome(path, r) {
     const authed = BL.api.authed;
     const landing = r.v === "landing" && !authed;
-    const info = r.v === "about" || r.v === "terms" || r.v === "contact" || r.v === "riders" || r.v === "photo";
+    const info = r.v === "about" || r.v === "terms" || r.v === "contact" || r.v === "riders" || r.v === "photo" || r.v === "verify";
     document.body.dataset.view = r.v;   // open to everyone, with or without an account
     document.body.classList.toggle("public", !authed || r.v === "landing" || r.v === "auth" || info);
     BL.$("#topbar").classList.remove("on-hero");

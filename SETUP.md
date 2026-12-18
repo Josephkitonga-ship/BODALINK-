@@ -85,3 +85,18 @@ Switch it in **Admin, Settings, Boda tokens, "Use tokens instead of day passes"*
 - **Fees and welcome tokens** are editable in Admin, Settings. New riders get 15 welcome tokens when first approved (`welcome_tokens`).
 - **Money screen:** Admin, Tokens shows top-ups, fees earned, tokens still owed to riders and a ledger check.
 - Before switching on, give your current riders tokens (Admin, Riders, "Give free tokens") or they cannot bid.
+
+## Rider sign-up code on WhatsApp (4 digits)
+New riders enter a 4 digit code sent on WhatsApp, then wait for admin approval. It is **off** until you switch it on.
+The database tables, the `rider-otp` Edge Function and the code screen are already in place.
+
+1. In Meta for Developers, add the WhatsApp product and register the BodaLink sender number.
+2. Create an **Authentication** message template (login code) and wait for Meta to approve it.
+3. Supabase, **Edge Functions, Secrets**, add:
+   - `WHATSAPP_TOKEN`: permanent access token
+   - `WHATSAPP_PHONE_ID`: the Phone number ID
+   - `WHATSAPP_TEMPLATE`: the approved template name
+   - `WHATSAPP_LANG` (optional): template language, default `en`
+   - `WHATSAPP_BUTTON` (optional): set to `0` if your template has no copy-code button
+4. Send yourself a test: register a new rider account with your own number (switch still off), then in the app go to **Admin, Settings, Rider sign-up code** and turn it on.
+5. Code rules: valid 5 minutes, 5 wrong tries, a new code once a minute and 5 an hour. Admins cannot approve a rider who has not confirmed the code.

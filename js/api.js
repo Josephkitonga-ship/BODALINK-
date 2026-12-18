@@ -4,7 +4,7 @@
   const C = (BL.config = window.BL_CONFIG || {});
 
   // Defaults. The real values are read from the settings table on start.
-  BL.cfg = { pass_price: 100, pass_hours: 24, bid_seconds: 90, grace_seconds: 60, token_mode: 0, trip_fee: 5, bid_fee: 2, min_topup: 100, token_expiry_days: 7, promo_expiry_days: 7, cancel_reversal_pct: 50, welcome_tokens: 0, vapid_public_key: C.VAPID_PUBLIC_KEY || "", dev: false };
+  BL.cfg = { pass_price: 100, pass_hours: 24, bid_seconds: 90, grace_seconds: 60, token_mode: 0, trip_fee: 5, bid_fee: 2, min_topup: 100, token_expiry_days: 7, promo_expiry_days: 7, cancel_reversal_pct: 50, welcome_tokens: 0, rider_otp: 0, vapid_public_key: C.VAPID_PUBLIC_KEY || "", dev: false };
 
   BL.recovery = /type=recovery/.test(location.hash);   // arrived from a password reset email
   const handlers = {};
@@ -94,6 +94,16 @@
       if (!data.session) return { confirm: true };
       await afterAuth();
       return { confirm: false };
+    },
+    // Rider WhatsApp code: action is "send" or "verify".
+    async otp(action, code) {
+      let r;
+      try { r = await need().functions.invoke("rider-otp", { body: { action, code } }); } catch (e) { throw new Error(nice(e)); }
+      if (r.error) {
+        let m = ""; try { m = (await r.error.context.json()).error || ""; } catch (_) {}
+        throw new Error(m || nice(r.error));
+      }
+      return r.data;
     },
     async resetPassword(email) {
       const { error } = await need().auth.resetPasswordForEmail(String(email || "").trim().toLowerCase(), { redirectTo: C.SITE_URL || undefined });

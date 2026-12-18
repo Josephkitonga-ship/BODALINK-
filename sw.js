@@ -1,5 +1,5 @@
 /* BodaLink service worker: fresh files first, saved copy when the phone is offline. Supabase and other sites are never touched. */
-const CACHE = "bodalink-v11";
+const CACHE = "bodalink-v1.0";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
